@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golden Reveal — Scratch & Win</title>
+<style>
+:root{--bg:#090909;--panel:#141414;--panel2:#1b1b1b;--gold:#d6b35d;--gold2:#f4df9b;--muted:#a6a092;--line:#393124;--white:#f6f2e8;--red:#e08b7d;--green:#9dc99b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#382b12 0,#111 38%,#080808 75%);color:var(--white);font:15px/1.5 Inter,system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px max(5vw,20px);border-bottom:1px solid #332a1b;background:#090909d9;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{font-weight:800;letter-spacing:2px;color:var(--gold2)}.brand span{color:#fff;font-weight:400}
+nav{display:flex;gap:8px}.tab,button{border:1px solid var(--line);background:#211d15;color:var(--gold2);padding:10px 15px;border-radius:9px;cursor:pointer;font-weight:650}.tab.active,button.primary{background:linear-gradient(135deg,#f0d78d,#b68b35);color:#17120a;border:0}.tab:hover,button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1060px;margin:0 auto;padding:38px 20px 70px}.hero{text-align:center;margin:25px auto 32px;max-width:650px}.eyebrow{color:var(--gold);letter-spacing:3px;font-size:11px;font-weight:800}.hero h1{font:500 clamp(34px,6vw,58px)/1.08 Georgia,serif;margin:12px 0}.hero h1 em{color:var(--gold2);font-weight:400}.hero p{color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#191919,#101010);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,34px);box-shadow:0 18px 55px #0008;margin:18px auto;max-width:650px}
+h2{font:500 27px Georgia,serif;margin:0 0 8px}h3{font-size:16px;margin:0 0 12px;color:var(--gold2)}.sub{color:var(--muted);margin:0 0 22px;font-size:13px}
+label{display:block;color:#d8cfb8;font-size:12px;margin:14px 0 6px}input{width:100%;background:#0b0b0b;border:1px solid #403725;border-radius:9px;padding:13px;color:white;outline:none}input:focus{border-color:var(--gold)}.row{display:flex;gap:10px}.row>*{flex:1}.full{width:100%;margin-top:18px}.note{font-size:12px;color:var(--muted);margin-top:12px}.msg{margin-top:12px;font-size:13px}.error{color:var(--red)}.success{color:var(--green)}
+.card-area{max-width:500px;margin:25px auto 0;text-align:center}.scratch-wrap{position:relative;height:230px;border-radius:17px;overflow:hidden;border:1px solid #8f7137;background:linear-gradient(135deg,#f5e2a6,#b98e3e 55%,#f1d58a);box-shadow:0 12px 35px #0008;touch-action:none}
+.prize{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#1b1509;background:radial-gradient(circle,#fff4c9,#e9c66b 65%,#c2953d)}.prize small{letter-spacing:3px;font-weight:800}.prize strong{font:500 clamp(30px,7vw,46px) Georgia,serif;margin-top:10px;overflow-wrap:anywhere;padding:0 12px}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}.scratch-hint{position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#21190c;font-weight:800;letter-spacing:2px;text-shadow:0 1px #fff8}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.stat{background:#0b0b0b;border:1px solid var(--line);border-radius:12px;padding:14px}.stat b{display:block;color:var(--gold2);font-size:23px}.stat small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #30291e}th{color:var(--gold);font-weight:700}.tablewrap{overflow:auto}.hidden{display:none}.pill{font-size:11px;border:1px solid #62502b;border-radius:99px;padding:3px 8px;color:var(--gold2)}.adminbox{max-width:850px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.actions button{margin:0}.danger{color:#f0a69a;border-color:#70453f;background:#241513}.footer{text-align:center;color:#746d5d;font-size:11px;margin:35px 0 0}
+@media(max-width:600px){header{padding:13px 14px;gap:8px}.brand{font-size:12px;letter-spacing:1px}nav{gap:5px}.tab{padding:8px 9px;font-size:12px}main{padding:22px 13px 50px}.row{flex-direction:column;gap:0}.stats{gap:6px}.stat{padding:10px}.stat b{font-size:19px}}
+</style></head>
+<body>
+<header><div class="brand">GOLDEN <span>REVEAL</span></div><nav><button class="tab active" id="userTab" onclick="showView('user')">Participate</button><button class="tab" id="adminTab" onclick="showView('admin')">Admin</button></nav></header>
+<main>
+<section class="hero"><div class="eyebrow">A LITTLE MYSTERY. ONE UNIQUE REVEAL.</div><h1>Your name is waiting<br><em>beneath the gold.</em></h1><p>Register once, scratch once, and reveal your exclusive name.</p></section>
+<section id="userView">
+<div class="panel" id="registerPanel"><h2>Enter the experience</h2><p class="sub">Register with your details to unlock your personal scratch card.</p>
+<label>Your name</label><input id="personName" placeholder="Enter your full name" maxlength="70">
+<label>Mobile number</label><input id="phone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
+<button class="primary full" onclick="sendOtp()">Continue to verification</button><div id="regMsg" class="msg"></div>
+<div id="otpArea" class="hidden"><label>Demo OTP</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="Enter 123456"><div class="note">For this local demo only, use OTP <b>123456</b>.</div><button class="primary full" onclick="verifyAndRegister()">Verify & register</button></div>
+</div>
+<div class="panel hidden" id="scratchPanel"><h2>Your private scratch card</h2><p class="sub" id="welcome"></p><div class="card-area"><div class="scratch-wrap" id="scratchWrap"><div class="prize"><small>YOUR EXCLUSIVE NAME</small><strong id="prizeName">••••••••</strong></div><canvas id="scratchCanvas"></canvas><div class="scratch-hint" id="scratchHint">SCRATCH TO REVEAL</div></div><p class="note" id="scratchNote">Use your mouse or finger to scratch the gold surface.</p></div><button class="full" onclick="logout()">Exit participant view</button></div>
+</section>
+<section id="adminView" class="hidden">
+<div class="panel" id="adminLogin"><h2>Administrator access</h2><p class="sub">Manage the name pool and view private allocation records.</p><label>Admin password</label><input id="adminPass" type="password" placeholder="Demo password"><button class="primary full" onclick="window.unlockAdmin()">Unlock dashboard</button><p class="note">Demo password: <b>admin123</b>. Change this before any real deployment.</p><div id="adminMsg" class="msg"></div></div>
+<div class="panel adminbox hidden" id="dashboard"><h2>Control room</h2><p class="sub">Upload names, monitor availability and review assignments.</p>
+<div class="stats"><div class="stat"><b id="totalNames">0</b><small>Total names</small></div><div class="stat"><b id="usedNames">0</b><small>Assigned</small></div><div class="stat"><b id="remainingNames">0</b><small>Available</small></div></div>
+<h3>Upload name list</h3><p class="note">Choose a CSV or TXT file with one name per line. CSV first-column values are imported; a header named “name” is ignored.</p><input type="file" id="nameFile" accept=".csv,.txt"><div class="actions"><button class="primary" onclick="uploadNames()">Import names</button><button onclick="downloadSample()">Download sample CSV</button><button class="danger" onclick="resetDemo()">Reset demo data</button></div><div id="uploadMsg" class="msg"></div>
+<h3 style="margin-top:28px">Participant allocations</h3><div class="tablewrap"><table><thead><tr><th>Participant</th><th>Mobile</th><th>Assigned name</th><th>Status</th></tr></thead><tbody id="records"></tbody></table></div><p class="note">This table is visible only in the admin view on this browser.</p><button class="full" onclick="window.lockAdmin()">Lock admin panel</button></div>
+</section>
+<p class="footer">GOLDEN REVEAL · LOCAL DEMO · DATA IS STORED IN THIS BROWSER</p>
+</main>
+<script>
+const SUPABASE_URL = 'https://psmipinxuvubprarphah.supabase.co';
+
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5Ys2-f5v0T7q1o-nY63cKQ_cTHi3naG';
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+console.log("Supabase library:", !!window.supabase);
+console.log("Supabase client:", !!supabaseClient);
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('gr_'+k))??d}catch{return d}};
+const set=(k,v)=>localStorage.setItem('gr_'+k,JSON.stringify(v));
+let pending=null,currentPhone=null,adminOn=false,scratched=false;
+function showView(v){
+  const userView=document.getElementById('userView');
+  const adminView=document.getElementById('adminView');
+  userView.style.display = v==='user' ? 'block' : 'none';
+  adminView.style.display = v==='admin' ? 'block' : 'none';
+  document.getElementById('userTab').classList.toggle('active',v==='user');
+  document.getElementById('adminTab').classList.toggle('active',v==='admin');
+  if(v==='admin'){
+    if(adminOn){document.getElementById('adminLogin').style.display='none';document.getElementById('dashboard').style.display='block';renderAdmin();}
+    else {document.getElementById('adminLogin').style.display='block';document.getElementById('dashboard').style.display='none';}
+  }
+}
+function sendOtp(){let n=$('personName').value.trim(),p=$('phone').value.replace(/\D/g,'');if(n.length<2||p.length!==10){msg('regMsg','Enter a name and valid 10-digit mobile number.','error');return}let users=get('users',{});if(users[p]){currentPhone=p;showParticipant();return}if(!get('names',[]).length){msg('regMsg','The admin has not uploaded any names yet.','error');return}if(Object.keys(users).length>=get('names',[]).length){msg('regMsg','All names have been assigned. Registration is closed.','error');return}pending={name:n,phone:p};$('otpArea').classList.remove('hidden');msg('regMsg','Demo OTP generated. Enter 123456 below.','success')}
+function verifyAndRegister(){if(!pending)return;if($('otp').value.trim()!=='123456'){msg('regMsg','Incorrect demo OTP.','error');return}let users=get('users',{}),names=get('names',[]),used=Object.values(users).map(x=>x.name);if(users[pending.phone]){currentPhone=pending.phone;showParticipant();return}let available=names.filter(n=>!used.includes(n));if(!available.length){msg('regMsg','No names remaining.','error');return}let index=Math.floor(Math.random()*available.length),assigned=available[index];users[pending.phone]={name:pending.name,phone:pending.phone,assigned:assigned,revealed:false,created:new Date().toLocaleString()};set('users',users);currentPhone=pending.phone;pending=null;showParticipant()}
+function showParticipant(){let users=get('users',{}),u=users[currentPhone];if(!u)return;$('registerPanel').classList.add('hidden');$('scratchPanel').classList.remove('hidden');$('welcome').textContent='Welcome, '+u.name+'. This card is reserved for your registered number ending '+u.phone.slice(-4)+'.';$('prizeName').textContent=u.revealed?u.assigned:'••••••••';$('scratchHint').classList.toggle('hidden',u.revealed);$('scratchNote').textContent=u.revealed?'This name has already been revealed. Your one-time scratch is complete.':'Scratch the gold surface to reveal your unique name.';initCanvas(!u.revealed); }
+function logout(){currentPhone=null;$('scratchPanel').classList.add('hidden');$('registerPanel').classList.remove('hidden');$('otpArea').classList.add('hidden');$('otp').value='';}
+function initCanvas(active){let c=$('scratchCanvas'),wrap=$('scratchWrap'),ctx=c.getContext('2d');c.width=wrap.clientWidth*devicePixelRatio;c.height=wrap.clientHeight*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);let w=wrap.clientWidth,h=wrap.clientHeight;let grad=ctx.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#e9d69b');grad.addColorStop(.5,'#9f8b61');grad.addColorStop(1,'#d9c28b');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff8df';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText('GOLDEN REVEAL',w/2,h/2+5);ctx.globalCompositeOperation='destination-out';let drawing=false,cleared=false;
+function point(e){let r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function scratch(e){if(!drawing||cleared)return;let p=point(e);ctx.beginPath();ctx.arc(p.x,p.y,22,0,Math.PI*2);ctx.fill();let data=ctx.getImageData(0,0,c.width,c.height).data,transparent=0;for(let i=3;i<data.length;i+=4)if(data[i]<80)transparent++;if(transparent/(data.length/4)>.43){cleared=true;c.style.opacity='0';$('scratchHint').classList.add('hidden');finishScratch()}}
+if(active){c.style.opacity='1';c.style.pointerEvents='auto';c.onpointerdown=e=>{drawing=true;c.setPointerCapture(e.pointerId);scratch(e)};c.onpointermove=scratch;c.onpointerup=()=>drawing=false;c.onpointercancel=()=>drawing=false}else{c.style.opacity='0';c.style.pointerEvents='none';c.onpointerdown=null;c.onpointermove=null}}
+function finishScratch(){let users=get('users',{}),u=users[currentPhone];if(!u||u.revealed)return;u.revealed=true;users[currentPhone]=u;set('users',users);$('prizeName').textContent=u.assigned;$('scratchNote').textContent='Your unique name has been revealed. This card cannot be scratched again.'}
+window.unlockAdmin = function(){
+  const entered = document.getElementById('adminPass').value.trim();
+  if (entered !== 'admin123') {
+    msg('adminMsg','Incorrect password. Please enter admin123.','error');
+    return;
+  }
+  adminOn = true;
+  document.getElementById('adminLogin').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  renderAdmin();
+  msg('uploadMsg','Admin dashboard unlocked.','success');
+};
+window.lockAdmin = function(){
+  adminOn = false;
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('adminLogin').style.display = 'block';
+  document.getElementById('adminPass').value = '';
+  document.getElementById('adminMsg').textContent = '';
+};
+function uploadNames(){let f=$('nameFile').files[0];if(!f){msg('uploadMsg','Choose a CSV or TXT file first.','error');return}let users=get('users',{});if(Object.keys(users).length){msg('uploadMsg','For this demo, reset demo data before replacing the name list after registrations have started.','error');return}let reader=new FileReader();reader.onload=()=>{let lines=reader.result.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let names=lines.map((line,i)=>{let first=line.split(',')[0].trim().replace(/^"|"$/g,'');return first}).filter((x,i)=>x&&!(i===0&&/^name$/i.test(x)));names=[...new Set(names)];if(!names.length){msg('uploadMsg','No names found in that file.','error');return}set('names',names);msg('uploadMsg',names.length+' unique names imported successfully.','success');renderAdmin()};reader.readAsText(f)}
+function renderAdmin(){let names=get('names',[]),users=Object.values(get('users',{}));$('totalNames').textContent=names.length;$('usedNames').textContent=users.length;$('remainingNames').textContent=names.length-users.length;$('records').innerHTML=users.length?users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.phone)}</td><td>${esc(u.assigned)}</td><td><span class="pill">${u.revealed?'Revealed':'Assigned'}</span></td></tr>`).join(''):'<tr><td colspan="4" style="color:#9e9686">No registrations yet.</td></tr>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function msg(id,t,cls){$(id).className='msg '+(cls||'');$(id).textContent=t}
+function downloadSample(){let blob=new Blob(['name\nAarav\nMeera\nKabir\nAnaya\n'],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sample-names.csv';a.click();URL.revokeObjectURL(a.href)}
+function resetDemo(){if(!confirm('Delete all demo names, registrations and assignments from this browser?'))return;['names','users'].forEach(k=>localStorage.removeItem('gr_'+k));renderAdmin();msg('uploadMsg','Demo data cleared.','success');logout()}
+document.getElementById('userView').style.display='block';document.getElementById('adminView').style.display='none';
+window.addEventListener('resize',()=>{if(currentPhone){let u=get('users',{})[currentPhone];if(u)initCanvas(!u.revealed)}});
+</script></body></html>
