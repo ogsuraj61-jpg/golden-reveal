@@ -39,7 +39,7 @@
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5Ys2-f5v0T7q1o-nY63cKQ_cTHi3naG';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = id => document.getElementById(id);
-  let pending = null, currentPhone = null, currentName = null, isRevealed = false;
+  let pending = null, currentPhone = null, currentName = null, currentParticipantId = null, isRevealed = false;
 
   function showMessage(id, message, type='') { $(id).className = 'msg ' + type; $(id).textContent = message; }
   function setBusy(busy) { $('continueBtn').disabled = busy; $('verifyBtn').disabled = busy; }
@@ -68,14 +68,19 @@
         p_otp: otp
       });
       if (registerError) throw registerError;
+
+      currentParticipantId = participantId;
+      currentPhone = pending.phone;
+
+      // Load an existing assignment only if this participant already has one.
       const { data: rows, error: assignmentError } = await supabaseClient.rpc('get_assignment_demo', { p_phone: pending.phone });
       if (assignmentError) throw assignmentError;
       const assignment = Array.isArray(rows) ? rows[0] : rows;
-      if (!assignment || !assignment.assigned_name) throw new Error('Registration completed, but no assignment was returned. Contact the administrator.');
-      currentPhone = pending.phone;
-      currentName = assignment.assigned_name;
-      isRevealed = !!assignment.is_revealed;
+
+      currentName = assignment?.assigned_name || null;
+      isRevealed = !!assignment?.is_revealed;
       pending = null;
+
       $('registerPanel').classList.add('hidden');
       $('scratchPanel').classList.remove('hidden');
       $('welcome').textContent = 'Your card is reserved for the registered number ending ' + currentPhone.slice(-4) + '.';
@@ -116,23 +121,34 @@
   }
 
   async function finishScratch() {
-    if (!currentPhone || isRevealed) return;
-    $('scratchNote').textContent = 'Saving your reveal…';
+    if (!currentPhone || !currentParticipantId || isRevealed) return;
+    $('scratchNote').textContent = 'Assigning and saving your reveal…';
     try {
+      // Assign a unique random name only when the participant scratches.
+      const { data: assignedName, error: assignError } = await supabaseClient.rpc('assign_random_name', {
+        p_participant_id: currentParticipantId
+      });
+      if (assignError) throw assignError;
+      if (!assignedName) throw new Error('No name was assigned. Please contact the administrator.');
+
+      // Mark the saved assignment as revealed.
       const { data, error } = await supabaseClient.rpc('reveal_assignment_demo', { p_phone: currentPhone });
       if (error) throw error;
-      currentName = data || currentName; isRevealed = true;
+
+      currentName = data || assignedName;
+      isRevealed = true;
       $('prizeName').textContent = currentName;
       $('scratchNote').textContent = 'Your unique name has been revealed. This card cannot be scratched again.';
     } catch (error) {
       console.error(error);
-      $('scratchNote').textContent = 'Could not save the reveal. Please contact the administrator before refreshing.';
-      $('scratchCanvas').style.opacity = '1'; $('scratchCanvas').style.pointerEvents = 'none';
+      $('scratchNote').textContent = error.message || 'Could not save the reveal. Please contact the administrator before refreshing.';
+      $('scratchCanvas').style.opacity = '1';
+      $('scratchCanvas').style.pointerEvents = 'none';
     }
   }
 
   $('exitBtn').addEventListener('click', () => {
-    currentPhone = null; currentName = null; isRevealed = false; pending = null;
+    currentPhone = null; currentName = null; currentParticipantId = null; isRevealed = false; pending = null;
     $('scratchPanel').classList.add('hidden'); $('registerPanel').classList.remove('hidden');
     $('otpArea').classList.add('hidden'); $('otp').value = ''; $('personName').value = ''; $('phone').value = '';
     $('prizeName').textContent = '••••••••'; $('regMsg').textContent = '';
