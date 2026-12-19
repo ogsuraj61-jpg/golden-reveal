@@ -106,14 +106,9 @@
     ctx.fillStyle = '#fff8df'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center'; ctx.fillText('GOLDEN REVEAL', w/2, h/2+5);
     ctx.globalCompositeOperation = 'destination-out';
     let drawing = false, finished = false;
+    let lastCheck = 0;
     function point(e) { const r = canvas.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
-    function scratch(e) {
-      if (!drawing || finished || !active) return;
-      const p = point(e); ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI*2); ctx.fill();
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let transparent = 0; for (let i=3; i<pixels.length; i+=4) if (pixels[i] < 80) transparent++;
-      if (transparent/(pixels.length/4) > .43) { finished = true; canvas.style.opacity = '0'; canvas.style.pointerEvents = 'none'; $('scratchHint').classList.add('hidden'); finishScratch(); }
-    }
+   canvas.style.opacity = active ? '1' : '0'; canvas.style.pointerEvents = active ? 'auto' : 'none';
     canvas.style.opacity = active ? '1' : '0'; canvas.style.pointerEvents = active ? 'auto' : 'none';
     canvas.onpointerdown = active ? e => { drawing = true; canvas.setPointerCapture(e.pointerId); scratch(e); } : null;
     canvas.onpointermove = active ? scratch : null;
